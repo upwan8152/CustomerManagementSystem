@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Supplier Management App</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body onload="loadData()" class="bg-light">
+<div class="container mt-5">
+
+    <h2 class="text-center mb-4">Supplier Management</h2>
+
+    <!-- Input Form -->
+    <div class="card p-4 shadow">
+        <div class="row">
+            <div class="col-md-4">
+                <input id="name" type="text" class="form-control" placeholder="Supplier Name">
+            </div>
+            <div class="col-md-4">
+                <input id="contact" type="text" class="form-control" placeholder="Contact">
+            </div>
+            <div class="col-md-4">
+                <button onclick="addData()" class="btn btn-primary me-2">Add</button>
+                <button onclick="updateData()" class="btn btn-success">Update</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <table class="table table-bordered table-striped mt-4 shadow">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Supplier Name</th>
+                <th>Contact</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="output"></tbody>
+    </table>
+</div>
+
+<script>
+async function loadData(){
+    let res = await fetch("http://localhost:9092/suppliers");
+    let data = await res.json();
+    document.getElementById("output").innerHTML =
+    data.map(sp => `
+        <tr>
+            <td>${sp.id}</td>
+            <td>${sp.name}</td>
+            <td>${sp.contact}</td>
+            <td>
+                <button class="btn btn-danger btn-sm" onclick="deleteData(${sp.id})">Delete</button>
+                <button class="btn btn-warning btn-sm" onclick="editData(${sp.id},'${sp.name}','${sp.contact}')">Edit</button>
+            </td>
+        </tr>
+    `).join("");
+}
+
+async function addData(){
+    let name = document.getElementById("name").value;
+    let contact = document.getElementById("contact").value;
+
+    await fetch("http://localhost:9092/suppliers", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({name, contact})
+    });
+
+    loadData();
+}
+
+let editId = null;
+function editData(id, name, contact){
+    editId = id;
+    document.getElementById("name").value = name;
+    document.getElementById("contact").value = contact;
+}
+
+async function updateData(){
+    let name = document.getElementById("name").value;
+    let contact = document.getElementById("contact").value;
+
+    await fetch(`http://localhost:9092/suppliers/${editId}`, {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({name, contact})
+    });
+
+    editId = null;
+    loadData();
+}
+
+async function deleteData(id){
+    await fetch(`http://localhost:9092/suppliers/${id}`, { method: "DELETE" });
+    loadData();
+}
+</script>
+
+</body>
+</html>
